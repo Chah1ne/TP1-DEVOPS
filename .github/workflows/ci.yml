@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Verifier la presence des fichiers du site
+        run: |
+          for f in index.html navbar.html footer.html contact.html; do
+            test -f "$f" || { echo "Fichier manquant : $f"; exit 1; }
+          done
+
+      - name: Verifier l'absence de marqueurs de conflit
+        run: |
+          if grep -rnE '^(<<<<<<<|=======|>>>>>>>)' --include='*.html' .; then
+            echo "Marqueurs de conflit trouves"; exit 1
+          fi
+
+      - name: Verifier la structure HTML de base
+        run: |
+          grep -q '<!DOCTYPE html>' index.html
+          grep -q '<title>' index.html
+          echo "Structure OK"
+
+      - name: Publier le site en artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: '*.html'
